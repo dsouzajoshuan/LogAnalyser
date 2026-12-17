@@ -1,19 +1,20 @@
 import tkinter as tk
 from typing import Callable, Dict, List, Tuple
+import customtkinter as ctk
 from src.shared.theme.theme_manager import ThemeManager
 from src.shared.theme.tokens import SPACING
 
 
 NAV_ITEMS: List[Tuple[str, str]] = [
-    ("dashboard", "Dashboard"),
-    ("upload", "Upload Logs"),
-    ("report_history", "Report History"),
-    ("profile", "Profile"),
+    ("dashboard", "  Dashboard"),
+    ("upload", "  Upload Logs"),
+    ("report_history", "  Report History"),
+    ("profile", "  Profile"),
 ]
 
 
-class Sidebar(tk.Frame):
-    """Shared navigation sidebar reused across all authenticated pages."""
+class Sidebar(ctk.CTkFrame):
+    """Modern rounded navigation sidebar with active pill highlights."""
 
     def __init__(
         self,
@@ -26,19 +27,20 @@ class Sidebar(tk.Frame):
         self.on_navigate = on_navigate
         self.on_sign_out = on_sign_out
         self.active_route = "dashboard"
-        self._buttons: Dict[str, tk.Button] = {}
+        self._buttons: Dict[str, ctk.CTkButton] = {}
 
-        super().__init__(parent, width=SPACING["sidebar_width"], bg=theme.colors["surface_container_low"])
+        c = theme.colors
+        super().__init__(parent, width=SPACING["sidebar_width"], fg_color=c["surface_container_low"], corner_radius=0)
         self.pack_propagate(False)
 
-        self.brand_frame = tk.Frame(self, bg=theme.colors["surface_container_low"], padx=20, pady=20)
+        self.brand_frame = tk.Frame(self, bg=c["surface_container_low"], padx=20, pady=24)
         self.brand_frame.pack(fill="x")
         self.brand_title = tk.Label(
             self.brand_frame,
             text="LOG ANALYSER",
-            font=theme.font(12, "bold"),
-            bg=theme.colors["surface_container_low"],
-            fg=theme.colors["primary"],
+            font=theme.font(13, "bold"),
+            bg=c["surface_container_low"],
+            fg=c["primary"],
             anchor="w",
         )
         self.brand_title.pack(fill="x")
@@ -46,68 +48,59 @@ class Sidebar(tk.Frame):
             self.brand_frame,
             text="AI / ML Diagnostics",
             font=theme.font(8),
-            bg=theme.colors["surface_container_low"],
-            fg=theme.colors["on_surface_variant"],
+            bg=c["surface_container_low"],
+            fg=c["on_surface_variant"],
             anchor="w",
         )
-        self.brand_sub.pack(fill="x")
+        self.brand_sub.pack(fill="x", pady=(2, 0))
 
-        self.nav_frame = tk.Frame(self, bg=theme.colors["surface_container_low"], padx=12, pady=8)
+        self.nav_frame = tk.Frame(self, bg=c["surface_container_low"], padx=14, pady=8)
         self.nav_frame.pack(fill="both", expand=True)
 
         for route, label in NAV_ITEMS:
-            btn = tk.Button(
+            btn = ctk.CTkButton(
                 self.nav_frame,
                 text=label,
                 anchor="w",
-                relief="flat",
-                bd=0,
-                padx=14,
-                pady=10,
-                cursor="hand2",
+                corner_radius=10,
+                height=40,
                 font=theme.font(10),
                 command=lambda r=route: self.on_navigate(r),
             )
-            btn.pack(fill="x", pady=3)
+            btn.pack(fill="x", pady=4)
             self._buttons[route] = btn
 
-        self.footer_frame = tk.Frame(self, bg=theme.colors["surface_container_low"], padx=12, pady=16)
+        self.footer_frame = tk.Frame(self, bg=c["surface_container_low"], padx=14, pady=18)
         self.footer_frame.pack(fill="x", side="bottom")
 
         self.user_label = tk.Label(
             self.footer_frame,
             text="JD",
             anchor="w",
-            padx=14,
+            padx=10,
             pady=6,
             font=theme.font(9, "bold"),
         )
-        self.user_label.pack(fill="x", pady=(0, 6))
+        self.user_label.pack(fill="x", pady=(0, 8))
 
-        self.theme_btn = tk.Button(
+        self.theme_btn = ctk.CTkButton(
             self.footer_frame,
             text="Light Mode" if theme.mode == "dark" else "Dark Mode",
             anchor="w",
-            relief="flat",
-            bd=0,
-            padx=14,
-            pady=8,
-            cursor="hand2",
+            corner_radius=10,
+            height=36,
             font=theme.font(9),
             command=self.theme.toggle,
         )
-        self.theme_btn.pack(fill="x", pady=(0, 4))
+        self.theme_btn.pack(fill="x", pady=(0, 6))
 
-        self.sign_out_btn = tk.Button(
+        self.sign_out_btn = ctk.CTkButton(
             self.footer_frame,
             text="Sign Out",
             anchor="w",
-            relief="flat",
-            bd=0,
-            padx=14,
-            pady=10,
-            cursor="hand2",
-            font=theme.font(10),
+            corner_radius=10,
+            height=36,
+            font=theme.font(9, "bold"),
             command=self.on_sign_out,
         )
         self.sign_out_btn.pack(fill="x")
@@ -115,8 +108,8 @@ class Sidebar(tk.Frame):
         self.refresh_theme()
         self.theme.subscribe(self.refresh_theme)
 
-    def set_user_initials(self, initials: str) -> None:
-        self.user_label.configure(text=f"Signed in: {initials}")
+    def set_user_initials(self, name: str) -> None:
+        self.user_label.configure(text=f"User: {name}")
 
     def set_active(self, route: str) -> None:
         self.active_route = route
@@ -127,7 +120,7 @@ class Sidebar(tk.Frame):
             return
         c = self.theme.colors
         bg = c["surface_container_low"]
-        self.configure(bg=bg)
+        self.configure(fg_color=bg)
         for frame in (self.brand_frame, self.nav_frame, self.footer_frame):
             frame.configure(bg=bg)
         self.brand_title.configure(bg=bg, fg=c["primary"])
@@ -136,31 +129,28 @@ class Sidebar(tk.Frame):
         for route, btn in self._buttons.items():
             if route == self.active_route:
                 btn.configure(
-                    bg=c["surface_container_high"],
-                    fg=c["primary"],
-                    activebackground=c["surface_container_highest"],
-                    activeforeground=c["primary"],
+                    fg_color=c["surface_container_high"],
+                    text_color=c["primary"],
+                    hover_color=c["surface_container_highest"],
                     font=self.theme.font(10, "bold"),
                 )
             else:
                 btn.configure(
-                    bg=bg,
-                    fg=c["on_surface_variant"],
-                    activebackground=c["surface_container"],
-                    activeforeground=c["on_surface"],
+                    fg_color="transparent",
+                    text_color=c["on_surface_variant"],
+                    hover_color=c["surface_container"],
                     font=self.theme.font(10),
                 )
 
         self.theme_btn.configure(
             text="Light Mode" if self.theme.mode == "dark" else "Dark Mode",
-            bg=c["surface_container"],
-            fg=c["on_surface"],
-            activebackground=c["surface_container_high"],
+            fg_color=c["surface_container"],
+            text_color=c["on_surface"],
+            hover_color=c["surface_container_high"],
         )
         self.user_label.configure(bg=bg, fg=c["on_surface_variant"])
         self.sign_out_btn.configure(
-            bg=bg,
-            fg=c["error"],
-            activebackground=c["error_container"],
-            activeforeground=c["on_error_container"],
+            fg_color="transparent",
+            text_color=c["error"],
+            hover_color=c["error_container"],
         )

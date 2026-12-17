@@ -36,25 +36,38 @@ class ReportHistoryPage(tk.Frame):
 
         tk.Label(bar, text="Search:", font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(side="left", padx=(0, 8))
         self.search_var = tk.StringVar()
-        search_entry = tk.Entry(
+        search_entry = ctk.CTkEntry(
             bar,
             textvariable=self.search_var,
-            relief="flat",
-            bd=0,
-            bg=c["surface_container_lowest"],
-            fg=c["on_surface"],
-            insertbackground=c["primary"],
+            placeholder_text="Filter by title or app...",
+            height=34,
+            width=240,
+            corner_radius=8,
+            border_width=1,
+            border_color=c["outline_variant"],
+            fg_color=c["surface_container_lowest"],
+            text_color=c["on_surface"],
             font=self.theme.font(10),
-            width=30,
         )
-        search_entry.pack(side="left", ipady=5, ipadx=8, padx=(0, 16))
+        search_entry.pack(side="left", padx=(0, 16))
         search_entry.bind("<Return>", lambda _e: self._refresh_table())
 
         tk.Label(bar, text="Severity:", font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(side="left", padx=(0, 8))
         self.severity_var = tk.StringVar(value="All")
-        combo = ttk.Combobox(bar, textvariable=self.severity_var, values=["All", "Critical", "Warning", "Healthy"], state="readonly", width=12)
-        combo.pack(side="left", padx=(0, 12))
-        combo.bind("<<ComboboxSelected>>", lambda _e: self._refresh_table())
+        ctk.CTkOptionMenu(
+            bar,
+            variable=self.severity_var,
+            values=["All", "Critical", "High", "Medium", "Low", "Healthy"],
+            command=lambda _v: self._refresh_table(),
+            height=34,
+            width=130,
+            corner_radius=8,
+            fg_color=c["surface_container_lowest"],
+            button_color=c["surface_container_high"],
+            button_hover_color=c["surface_container_highest"],
+            text_color=c["on_surface"],
+            font=self.theme.font(10),
+        ).pack(side="left", padx=(0, 12))
 
         AppButton(bar, self.theme, text="Filter", command=self._refresh_table, variant="secondary", padx=12, pady=4).pack(side="left")
 
@@ -138,27 +151,12 @@ class ReportHistoryPage(tk.Frame):
         self.fb_status = tk.Label(fb_row, text=f"Saved: {rep.feedback}" if rep.feedback else "", font=self.theme.font(9), bg=c["surface_container"], fg=c["success"])
         self.fb_status.pack(side="left", padx=8)
 
-        tk.Label(self.detail_card, text="AI Assistant (pre-loaded with this incident)", font=self.theme.font(10, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", pady=(8, 6))
-        self.chat_box = ctk.CTkTextbox(
-            self.detail_card,
-            height=130,
-            corner_radius=10,
-            border_width=1,
-            border_color=c["outline_variant"],
-            fg_color=c["surface_container_lowest"],
-            text_color=c["on_surface"],
-            font=self.theme.font(9),
-            wrap="word",
-        )
-        self.chat_box.pack(fill="x", pady=(0, 8))
-        self.chat_box.configure(state="disabled")
+        tk.Label(self.detail_card, text="AI Assistant", font=self.theme.font(10, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", pady=(8, 4))
 
         chat_input_row = tk.Frame(self.detail_card, bg=c["surface_container"])
-        chat_input_row.pack(fill="x")
-        self.chat_var = tk.StringVar()
-        chat_entry = ctk.CTkEntry(
+        chat_input_row.pack(side="bottom", fill="x", pady=(6, 0))
+        self.chat_entry = ctk.CTkEntry(
             chat_input_row,
-            textvariable=self.chat_var,
             placeholder_text="Ask a follow-up question about this incident...",
             height=36,
             corner_radius=8,
@@ -168,25 +166,67 @@ class ReportHistoryPage(tk.Frame):
             text_color=c["on_surface"],
             font=self.theme.font(9),
         )
-        chat_entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
-        chat_entry.bind("<Return>", lambda _e: self._send_chat())
+        self.chat_entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self.chat_entry.bind("<Return>", lambda _e: self._send_chat())
         AppButton(chat_input_row, self.theme, text="Ask", command=self._send_chat, variant="primary", padx=14, pady=4).pack(side="right")
+
+        self.chat_scroll = ctk.CTkScrollableFrame(
+            self.detail_card,
+            height=120,
+            corner_radius=10,
+            border_width=1,
+            border_color=c["outline_variant"],
+            fg_color=c["surface_container_lowest"],
+        )
+        self.chat_scroll.pack(fill="both", expand=True, pady=(0, 4))
+        self._thinking_bubble: ctk.CTkFrame | None = None
+
+        if self.state.chat_history:
+            for msg in self.state.chat_history:
+                self._add_bubble(msg.text, is_user=(msg.sender == "user"))
+        else:
+            self._add_bubble(
+                f"Hi! I've loaded '{rep.title}' ({rep.severity}). Ask me anything about what happened or how to fix it.",
+                is_user=False,
+            )
 
     def _on_feedback(self, verdict: str) -> None:
         self.state.submit_feedback(verdict)
         self.fb_status.configure(text=f"Saved: {verdict}")
 
     def _send_chat(self) -> None:
-        q = self.chat_var.get().strip()
+        q = self.chat_entry.get().strip()
         if not q:
             return
-        self.chat_var.set("")
-        self._append_chat(f"You: {q}")
-        self._append_chat("AI: Thinking...")
-        self.state.ask_ai(q, lambda msg: self.after(0, lambda m=msg: self._append_chat(f"AI: {m.text}")))
+        self.chat_entry.delete(0, "end")
+        self._add_bubble(q, is_user=True)
+        self._thinking_bubble = self._add_bubble("Thinking...", is_user=False)
+        self.state.ask_ai(q, lambda msg: self.after(0, lambda m=msg: self._on_ai_reply(m.text)))
 
-    def _append_chat(self, line: str) -> None:
-        self.chat_box.configure(state="normal")
-        self.chat_box.insert("end", line + "\n")
-        self.chat_box.configure(state="disabled")
-        self.chat_box.see("end")
+    def _on_ai_reply(self, text: str) -> None:
+        if not self.winfo_exists() or not self.chat_scroll.winfo_exists():
+            return
+        if self._thinking_bubble is not None and self._thinking_bubble.winfo_exists():
+            self._thinking_bubble.destroy()
+            self._thinking_bubble = None
+        self._add_bubble(text, is_user=False)
+
+    def _add_bubble(self, text: str, is_user: bool) -> ctk.CTkFrame:
+        c = self.theme.colors
+        bubble = ctk.CTkFrame(
+            self.chat_scroll,
+            corner_radius=12,
+            fg_color=c["secondary_container"] if is_user else c["surface_container_high"],
+        )
+        bubble.pack(anchor="e" if is_user else "w", pady=4, padx=6)
+        lbl = ctk.CTkLabel(
+            bubble,
+            text=text,
+            text_color=c["on_secondary_container"] if is_user else c["on_surface"],
+            font=self.theme.font(9),
+            wraplength=380,
+            justify="left",
+        )
+        lbl.pack(padx=12, pady=7)
+        self.chat_scroll.after(20, lambda: self.chat_scroll._parent_canvas.yview_moveto(1.0))
+        return bubble

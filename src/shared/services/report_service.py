@@ -3,6 +3,7 @@ import urllib.error
 import urllib.request
 from typing import List
 from src.shared.models.types import (
+    AnomalyItem,
     ChatMessage,
     DashboardMetrics,
     IncidentReport,
@@ -58,6 +59,19 @@ class ReportService:
         top_errors = sorted(rule_totals.items(), key=lambda x: x[1], reverse=True)[:5] or [("Healthy", 0)]
         heatmap = [sev_rows["Low"], sev_rows["Medium"], sev_rows["High"], sev_rows["Critical"]]
 
+        anomalies_list = [
+            AnomalyItem(
+                id=f"anom_{idx}",
+                pattern=rep.title,
+                severity=rep.severity,
+                count=sum(rep.rule_counts.values()) or 1,
+                first_seen=rep.timestamp,
+                anomaly_score=0.0,
+            )
+            for idx, rep in enumerate(self._reports[:5])
+            if rep.severity != "Healthy"
+        ]
+
         return DashboardMetrics(
             health_score=avg_health,
             total_logs_analyzed=total,
@@ -68,7 +82,7 @@ class ReportService:
             time_labels=["T1", "T2", "T3", "T4", "T5", "T6", "T7"],
             top_error_types=top_errors,
             heatmap_matrix=heatmap,
-            anomalies=[],
+            anomalies=anomalies_list,
             recent_incidents=list(self._reports[:5]),
         )
 
@@ -96,11 +110,13 @@ class ReportService:
                 pass
 
     def ask_ai_chat(self, report: IncidentReport, question: str) -> ChatMessage:
+        cited = "\n".join(report.cited_lines_layer3[:5])
         prompt = (
-            f"Incident: {report.title}\n"
+            f"Incident: {report.title} (Severity: {report.severity})\n"
             f"Root cause: {report.root_cause_layer2}\n"
-            f"Question: {question}\n"
-            "Answer concisely:"
+            f"Evidence:\n{cited}\n\n"
+            f"User Question: {question}\n"
+            "Answer the user's question concisely based on the incident and evidence:"
         )
         try:
             req = urllib.request.Request(

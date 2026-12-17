@@ -3,6 +3,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 import numpy as np
 from src.pages.dashboard.dashboard_state import DashboardState
+from src.shared.components.animations import animate_count
 from src.shared.components.badge import Badge
 from src.shared.components.card import Card
 from src.shared.services.report_service import ReportService
@@ -34,18 +35,20 @@ class DashboardPage(tk.Frame):
         health_variant = {"Healthy": "healthy", "Warning": "warning", "Critical": "critical"}[health_label]
 
         stats = [
-            ("Health Score", f"{m.health_score}%", health_label, health_variant),
-            ("Logs Analyzed", str(m.total_logs_analyzed), "Total", "primary"),
-            ("Critical Errors", str(m.critical_errors), "Action Needed", "critical"),
-            ("Fix Success Rate", f"{m.fix_success_rate}%", "Verified", "healthy"),
+            ("Health Score", m.health_score, "%", health_label, health_variant),
+            ("Logs Analyzed", m.total_logs_analyzed, "", "Total", "primary"),
+            ("Critical Errors", m.critical_errors, "", "Action Needed", "critical"),
+            ("Fix Success Rate", m.fix_success_rate, "%", "Verified", "healthy"),
         ]
-        for idx, (title, value, badge_txt, variant) in enumerate(stats):
+        for idx, (title, num_val, suffix, badge_txt, variant) in enumerate(stats):
             card = Card(self, self.theme, padding=16)
             card.grid(row=0, column=idx, sticky="ew", padx=(0 if idx == 0 else 12, 0), pady=(0, 16))
             tk.Label(card, text=title, font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(anchor="w", padx=16, pady=(14, 0))
             row = tk.Frame(card, bg=c["surface_container"])
             row.pack(fill="x", padx=16, pady=(6, 14))
-            tk.Label(row, text=value, font=self.theme.font(20, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(side="left")
+            val_lbl = tk.Label(row, text=f"0{suffix}", font=self.theme.font(20, "bold"), bg=c["surface_container"], fg=c["on_surface"])
+            val_lbl.pack(side="left")
+            animate_count(val_lbl, num_val, suffix=suffix)
             Badge(row, self.theme, text=badge_txt, variant=variant).pack(side="right")
 
     def _build_charts(self) -> None:
@@ -123,9 +126,11 @@ class DashboardPage(tk.Frame):
         anom_card = Card(bottom, self.theme, padding=16)
         anom_card.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
         tk.Label(anom_card, text="Anomalies Detected (Isolation Forest)", font=self.theme.font(11, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", padx=16, pady=(14, 8))
+        if not m.anomalies:
+            tk.Label(anom_card, text="No anomalies detected yet. Upload a log to analyze.", font=self.theme.font(9), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(anchor="w", padx=16, pady=4)
         for anom in m.anomalies:
             row = tk.Frame(anom_card, bg=c["surface_container"], pady=4)
-            row.pack(fill="x")
+            row.pack(fill="x", padx=16)
             Badge(row, self.theme, text=anom.severity, variant=anom.severity.lower()).pack(side="left", padx=(0, 8))
             tk.Label(row, text=anom.pattern, font=self.theme.font(9, mono=True), bg=c["surface_container"], fg=c["on_surface"]).pack(side="left")
             tk.Label(row, text=f"{anom.count}x", font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(side="right")

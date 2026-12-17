@@ -42,6 +42,8 @@ class LogAnalyserApp:
 
         self.layout: AppLayout | None = None
         self.current_view: tk.Widget | None = None
+        self._current_route: str = "dashboard"
+        self.theme.subscribe(self._on_theme_changed)
         self.show_login()
 
     def _clear_root(self) -> None:
@@ -60,8 +62,12 @@ class LogAnalyserApp:
         self._clear_root()
         self.layout = AppLayout(self.root, self.theme, self.navigate, self._on_sign_out)
         self.layout.pack(fill="both", expand=True)
-        self.layout.sidebar.set_user_initials(user.avatar_initials)
+        self.layout.sidebar.set_user_initials(user.name)
         self.navigate("dashboard")
+
+    def _on_theme_changed(self) -> None:
+        if self.layout is not None and self.auth_guard.is_authenticated():
+            self.navigate(self._current_route)
 
     def _on_sign_out(self) -> None:
         self.auth_service.sign_out()
@@ -74,6 +80,7 @@ class LogAnalyserApp:
         if self.layout is None:
             return
 
+        self._current_route = route
         self.layout.sidebar.set_active(route)
 
         for child in self.layout.content_frame.winfo_children():
@@ -88,7 +95,11 @@ class LogAnalyserApp:
                 self.layout.content_frame,
                 self.theme,
                 self.log_service,
-                on_analysis_complete=lambda rep: (self.report_service.add_report(rep), self.navigate("report_history")),
+                on_analysis_complete=lambda rep: (
+                    self.report_service.add_report(rep),
+                    self.profile_service.record_analysis(),
+                    self.navigate("report_history"),
+                ),
             ).pack(fill="both", expand=True)
             return
 

@@ -67,12 +67,14 @@ class ThemeManager:
         self.style.configure("TLabel", background=c["background"], foreground=c["on_background"], font=self.font(10))
         self.style.configure("Muted.TLabel", background=c["background"], foreground=c["on_surface_variant"], font=self.font(9))
 
+        self.style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
         self.style.configure(
             "Treeview",
             background=c["surface_container_low"],
             foreground=c["on_surface"],
             fieldbackground=c["surface_container_low"],
             borderwidth=0,
+            relief="flat",
             rowheight=36,
             font=self.font(10),
         )

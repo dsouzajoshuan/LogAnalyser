@@ -1,7 +1,9 @@
 import tkinter as tk
-from tkinter import filedialog, ttk
+from tkinter import filedialog
 from typing import Callable, List
+import customtkinter as ctk
 from src.pages.upload.upload_state import UploadState
+from src.shared.components.animations import animate_pulse
 from src.shared.components.badge import Badge
 from src.shared.components.button import AppButton
 from src.shared.components.card import Card
@@ -53,20 +55,15 @@ class UploadPage(tk.Frame):
         self.error_label = tk.Label(left, text="", font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["error"], wraplength=500, justify="left")
         self.error_label.pack(fill="x", pady=(0, 8))
 
-        tk.Label(left, text="Or paste raw log lines", font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(anchor="w", pady=(4, 4))
-        self.log_text = tk.Text(
+        tk.Label(left, text="Or paste raw log lines", font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(anchor="w", pady=(4, 6))
+        self.log_text = ctk.CTkTextbox(
             left,
-            height=14,
-            relief="flat",
-            bd=0,
+            corner_radius=10,
+            border_width=1,
+            border_color=c["outline_variant"],
+            fg_color=c["surface_container_lowest"],
+            text_color=c["on_surface"],
             font=self.theme.font(9, mono=True),
-            bg=c["surface_container_lowest"],
-            fg=c["on_surface"],
-            insertbackground=c["primary"],
-            highlightbackground=c["outline_variant"],
-            highlightthickness=1,
-            padx=10,
-            pady=10,
         )
         self.log_text.pack(fill="both", expand=True)
 
@@ -93,7 +90,18 @@ class UploadPage(tk.Frame):
 
         tk.Label(ctx_card, text="Technical Level", font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(anchor="w", pady=(0, 4))
         self.skill_var = tk.StringVar(value="Developer")
-        ttk.Combobox(ctx_card, textvariable=self.skill_var, values=["Beginner", "Developer", "Expert"], state="readonly").pack(fill="x", pady=(0, 16))
+        ctk.CTkOptionMenu(
+            ctx_card,
+            variable=self.skill_var,
+            values=["Beginner", "Developer", "Expert"],
+            height=36,
+            corner_radius=8,
+            fg_color=c["surface_container_lowest"],
+            button_color=c["surface_container_high"],
+            button_hover_color=c["surface_container_highest"],
+            text_color=c["on_surface"],
+            font=self.theme.font(10),
+        ).pack(fill="x", pady=(0, 16))
 
         AppButton(ctx_card, self.theme, text="Analyze Logs", command=self._run_analysis, variant="primary").pack(fill="x")
 
@@ -150,7 +158,10 @@ class UploadPage(tk.Frame):
             row = tk.Frame(self.pipeline_container, bg=c["surface_container"], pady=6)
             row.pack(fill="x")
             variant = {"done": "healthy", "running": "primary", "error": "critical"}.get(step.status, "neutral")
-            Badge(row, self.theme, text=step.status.upper(), variant=variant).pack(side="left", padx=(0, 10))
+            badge = Badge(row, self.theme, text=step.status.upper(), variant=variant)
+            badge.pack(side="left", padx=(0, 10))
+            if step.status == "running":
+                animate_pulse(badge, c["primary_container"], c["surface_container_high"])
             tk.Label(row, text=step.label, font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(side="left")
             if step.detail:
                 tk.Label(row, text=f" — {step.detail}", font=self.theme.font(9), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(side="left")
