@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk
+import customtkinter as ctk
 from src.pages.report_history.report_history_state import ReportHistoryState
 from src.shared.components.badge import Badge
 from src.shared.components.button import AppButton
@@ -28,8 +29,10 @@ class ReportHistoryPage(tk.Frame):
 
     def _build_filter_bar(self) -> None:
         c = self.theme.colors
-        bar = Card(self, self.theme, padding=12)
-        bar.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 16))
+        bar_outer = Card(self, self.theme, padding=12)
+        bar_outer.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 16))
+        bar = tk.Frame(bar_outer, bg=c["surface_container"])
+        bar.pack(fill="x", padx=16, pady=10)
 
         tk.Label(bar, text="Search:", font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(side="left", padx=(0, 8))
         self.search_var = tk.StringVar()
@@ -56,8 +59,11 @@ class ReportHistoryPage(tk.Frame):
         AppButton(bar, self.theme, text="Filter", command=self._refresh_table, variant="secondary", padx=12, pady=4).pack(side="left")
 
     def _build_table_panel(self) -> None:
-        self.table_card = Card(self, self.theme, padding=12)
-        self.table_card.grid(row=1, column=0, sticky="nsew", padx=(0, 16))
+        c = self.theme.colors
+        table_outer = Card(self, self.theme, padding=12)
+        table_outer.grid(row=1, column=0, sticky="nsew", padx=(0, 16))
+        self.table_card = tk.Frame(table_outer, bg=c["surface_container"])
+        self.table_card.pack(fill="both", expand=True, padx=14, pady=14)
 
         self.tree = ttk.Treeview(self.table_card, columns=("title", "app", "severity", "score"), show="headings", selectmode="browse")
         self.tree.heading("title", text="Incident")
@@ -72,8 +78,11 @@ class ReportHistoryPage(tk.Frame):
         self.tree.bind("<<TreeviewSelect>>", self._on_row_select)
 
     def _build_detail_panel(self) -> None:
-        self.detail_card = Card(self, self.theme, padding=20)
-        self.detail_card.grid(row=1, column=1, sticky="nsew")
+        c = self.theme.colors
+        detail_outer = Card(self, self.theme, padding=20)
+        detail_outer.grid(row=1, column=1, sticky="nsew")
+        self.detail_card = tk.Frame(detail_outer, bg=c["surface_container"])
+        self.detail_card.pack(fill="both", expand=True, padx=18, pady=16)
 
     def _refresh_table(self) -> None:
         for item in self.tree.get_children():
@@ -129,14 +138,38 @@ class ReportHistoryPage(tk.Frame):
         self.fb_status = tk.Label(fb_row, text=f"Saved: {rep.feedback}" if rep.feedback else "", font=self.theme.font(9), bg=c["surface_container"], fg=c["success"])
         self.fb_status.pack(side="left", padx=8)
 
-        tk.Label(self.detail_card, text="AI Assistant (pre-loaded with this incident)", font=self.theme.font(10, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", pady=(6, 4))
-        self.chat_box = tk.Text(self.detail_card, height=5, relief="flat", bd=0, bg=c["surface_container_lowest"], fg=c["on_surface"], font=self.theme.font(9), padx=8, pady=6, state="disabled")
-        self.chat_box.pack(fill="x", pady=(0, 6))
+        tk.Label(self.detail_card, text="AI Assistant (pre-loaded with this incident)", font=self.theme.font(10, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", pady=(8, 6))
+        self.chat_box = ctk.CTkTextbox(
+            self.detail_card,
+            height=130,
+            corner_radius=10,
+            border_width=1,
+            border_color=c["outline_variant"],
+            fg_color=c["surface_container_lowest"],
+            text_color=c["on_surface"],
+            font=self.theme.font(9),
+            wrap="word",
+        )
+        self.chat_box.pack(fill="x", pady=(0, 8))
+        self.chat_box.configure(state="disabled")
 
         chat_input_row = tk.Frame(self.detail_card, bg=c["surface_container"])
         chat_input_row.pack(fill="x")
         self.chat_var = tk.StringVar()
-        tk.Entry(chat_input_row, textvariable=self.chat_var, relief="flat", bd=0, bg=c["surface_container_lowest"], fg=c["on_surface"], insertbackground=c["primary"], font=self.theme.font(9)).pack(side="left", fill="x", expand=True, ipady=6, ipadx=8, padx=(0, 8))
+        chat_entry = ctk.CTkEntry(
+            chat_input_row,
+            textvariable=self.chat_var,
+            placeholder_text="Ask a follow-up question about this incident...",
+            height=36,
+            corner_radius=8,
+            border_width=1,
+            border_color=c["outline_variant"],
+            fg_color=c["surface_container_lowest"],
+            text_color=c["on_surface"],
+            font=self.theme.font(9),
+        )
+        chat_entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        chat_entry.bind("<Return>", lambda _e: self._send_chat())
         AppButton(chat_input_row, self.theme, text="Ask", command=self._send_chat, variant="primary", padx=14, pady=4).pack(side="right")
 
     def _on_feedback(self, verdict: str) -> None:
@@ -149,6 +182,7 @@ class ReportHistoryPage(tk.Frame):
             return
         self.chat_var.set("")
         self._append_chat(f"You: {q}")
+        self._append_chat("AI: Thinking...")
         self.state.ask_ai(q, lambda msg: self.after(0, lambda m=msg: self._append_chat(f"AI: {m.text}")))
 
     def _append_chat(self, line: str) -> None:

@@ -19,7 +19,7 @@ class LoginState:
             user = self.auth_service.sign_in(email, password)
             self.on_authenticated(user)
             return None
-        except ValueError as exc:
+        except Exception as exc:
             return str(exc)
 
     def submit_signup(self, name: str, email: str, password: str) -> Optional[str]:
@@ -31,7 +31,7 @@ class LoginState:
             user = self.auth_service.sign_up(name, email, password)
             self.on_authenticated(user)
             return None
-        except ValueError as exc:
+        except Exception as exc:
             return str(exc)
 
     def submit_forgot(self, email: str) -> tuple[bool, str]:

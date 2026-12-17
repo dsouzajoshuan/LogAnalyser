@@ -35,8 +35,10 @@ class UploadPage(tk.Frame):
 
     def _build_left_column(self) -> None:
         c = self.theme.colors
-        left = Card(self, self.theme, padding=20)
-        left.grid(row=0, column=0, sticky="nsew", padx=(0, 16))
+        left_card = Card(self, self.theme, padding=20)
+        left_card.grid(row=0, column=0, sticky="nsew", padx=(0, 16))
+        left = tk.Frame(left_card, bg=c["surface_container"])
+        left.pack(fill="both", expand=True, padx=18, pady=16)
 
         tk.Label(left, text="1. Log Source", font=self.theme.font(12, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", pady=(0, 12))
 
@@ -73,18 +75,20 @@ class UploadPage(tk.Frame):
         right = tk.Frame(self, bg=c["background"])
         right.grid(row=0, column=1, sticky="nsew")
 
-        ctx_card = Card(right, self.theme, padding=20)
-        ctx_card.pack(fill="x", pady=(0, 16))
+        ctx_card_outer = Card(right, self.theme, padding=20)
+        ctx_card_outer.pack(fill="x", pady=(0, 16))
+        ctx_card = tk.Frame(ctx_card_outer, bg=c["surface_container"])
+        ctx_card.pack(fill="both", expand=True, padx=18, pady=16)
 
         tk.Label(ctx_card, text="2. Application Details", font=self.theme.font(12, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", pady=(0, 12))
 
-        self.app_name_input = LabeledInput(ctx_card, self.theme, "Application Name", placeholder="Billing API")
+        self.app_name_input = LabeledInput(ctx_card, self.theme, "Application Name")
         self.app_name_input.pack(fill="x", pady=(0, 10))
 
-        self.stack_input = LabeledInput(ctx_card, self.theme, "Tech Stack", placeholder="Python / FastAPI / PostgreSQL")
+        self.stack_input = LabeledInput(ctx_card, self.theme, "Tech Stack")
         self.stack_input.pack(fill="x", pady=(0, 10))
 
-        self.hosting_input = LabeledInput(ctx_card, self.theme, "Hosting", placeholder="Ubuntu VPS + Docker")
+        self.hosting_input = LabeledInput(ctx_card, self.theme, "Hosting")
         self.hosting_input.pack(fill="x", pady=(0, 10))
 
         tk.Label(ctx_card, text="Technical Level", font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(anchor="w", pady=(0, 4))
@@ -93,8 +97,10 @@ class UploadPage(tk.Frame):
 
         AppButton(ctx_card, self.theme, text="Analyze Logs", command=self._run_analysis, variant="primary").pack(fill="x")
 
-        pipe_card = Card(right, self.theme, padding=20)
-        pipe_card.pack(fill="both", expand=True)
+        pipe_card_outer = Card(right, self.theme, padding=20)
+        pipe_card_outer.pack(fill="both", expand=True)
+        pipe_card = tk.Frame(pipe_card_outer, bg=c["surface_container"])
+        pipe_card.pack(fill="both", expand=True, padx=18, pady=16)
         tk.Label(pipe_card, text="3. Analysis Pipeline", font=self.theme.font(12, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", pady=(0, 12))
 
         self.pipeline_container = tk.Frame(pipe_card, bg=c["surface_container"])
@@ -132,6 +138,8 @@ class UploadPage(tk.Frame):
         )
 
     def _render_pipeline(self, steps: List[PipelineStep]) -> None:
+        if not self.winfo_exists() or not self.pipeline_container.winfo_exists():
+            return
         c = self.theme.colors
         for child in self.pipeline_container.winfo_children():
             child.destroy()

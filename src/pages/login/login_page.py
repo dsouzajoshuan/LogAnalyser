@@ -23,11 +23,14 @@ class LoginPage(tk.Frame):
         self.state = LoginState(auth_service, on_authenticated)
         super().__init__(parent, bg=theme.colors["background"])
 
-        self.card = Card(self, theme, padding=32, elevated=False)
-        self.card.place(relx=0.5, rely=0.5, anchor="center", width=420)
+        self.card = Card(self, theme, padding=32, elevated=False, width=440)
+        self.card.place(relx=0.5, rely=0.5, anchor="center")
+
+        inner = tk.Frame(self.card, bg=theme.colors["surface_container"])
+        inner.pack(fill="both", expand=True, padx=28, pady=28)
 
         self.brand = tk.Label(
-            self.card,
+            inner,
             text="LOG ANALYSER",
             font=theme.font(16, "bold"),
             bg=theme.colors["surface_container"],
@@ -36,7 +39,7 @@ class LoginPage(tk.Frame):
         self.brand.pack(anchor="w")
 
         self.subtitle = tk.Label(
-            self.card,
+            inner,
             text="AI/ML-powered error diagnosis & safe fixes",
             font=theme.font(9),
             bg=theme.colors["surface_container"],
@@ -44,11 +47,11 @@ class LoginPage(tk.Frame):
         )
         self.subtitle.pack(anchor="w", pady=(2, 20))
 
-        self.form_container = tk.Frame(self.card, bg=theme.colors["surface_container"])
+        self.form_container = tk.Frame(inner, bg=theme.colors["surface_container"])
         self.form_container.pack(fill="x")
 
         self.status_label = tk.Label(
-            self.card,
+            inner,
             text="",
             font=theme.font(9),
             bg=theme.colors["surface_container"],
@@ -75,11 +78,11 @@ class LoginPage(tk.Frame):
             self.name_input = LabeledInput(self.form_container, self.theme, "Full Name")
             self.name_input.pack(fill="x", pady=(0, 12))
 
-        self.email_input = LabeledInput(self.form_container, self.theme, "Email", placeholder="dev@example.com")
+        self.email_input = LabeledInput(self.form_container, self.theme, "Email")
         self.email_input.pack(fill="x", pady=(0, 12))
 
         if mode != "forgot":
-            self.password_input = LabeledInput(self.form_container, self.theme, "Password", show="*", placeholder="demo123")
+            self.password_input = LabeledInput(self.form_container, self.theme, "Password", show="*")
             self.password_input.pack(fill="x", pady=(0, 16))
 
         btn_text = {"signin": "Sign In", "signup": "Create Account", "forgot": "Send Reset Link"}[mode]

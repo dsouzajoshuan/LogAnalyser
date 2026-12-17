@@ -73,6 +73,31 @@ class Sidebar(tk.Frame):
 
         self.footer_frame = tk.Frame(self, bg=theme.colors["surface_container_low"], padx=12, pady=16)
         self.footer_frame.pack(fill="x", side="bottom")
+
+        self.user_label = tk.Label(
+            self.footer_frame,
+            text="JD",
+            anchor="w",
+            padx=14,
+            pady=6,
+            font=theme.font(9, "bold"),
+        )
+        self.user_label.pack(fill="x", pady=(0, 6))
+
+        self.theme_btn = tk.Button(
+            self.footer_frame,
+            text="Light Mode" if theme.mode == "dark" else "Dark Mode",
+            anchor="w",
+            relief="flat",
+            bd=0,
+            padx=14,
+            pady=8,
+            cursor="hand2",
+            font=theme.font(9),
+            command=self.theme.toggle,
+        )
+        self.theme_btn.pack(fill="x", pady=(0, 4))
+
         self.sign_out_btn = tk.Button(
             self.footer_frame,
             text="Sign Out",
@@ -89,6 +114,9 @@ class Sidebar(tk.Frame):
 
         self.refresh_theme()
         self.theme.subscribe(self.refresh_theme)
+
+    def set_user_initials(self, initials: str) -> None:
+        self.user_label.configure(text=f"Signed in: {initials}")
 
     def set_active(self, route: str) -> None:
         self.active_route = route
@@ -123,6 +151,13 @@ class Sidebar(tk.Frame):
                     font=self.theme.font(10),
                 )
 
+        self.theme_btn.configure(
+            text="Light Mode" if self.theme.mode == "dark" else "Dark Mode",
+            bg=c["surface_container"],
+            fg=c["on_surface"],
+            activebackground=c["surface_container_high"],
+        )
+        self.user_label.configure(bg=bg, fg=c["on_surface_variant"])
         self.sign_out_btn.configure(
             bg=bg,
             fg=c["error"],

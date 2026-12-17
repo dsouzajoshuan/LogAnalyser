@@ -2,15 +2,18 @@ import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 from typing import Callable, Dict, List
+import customtkinter as ctk
 from src.shared.theme.tokens import DARK_COLORS, FONTS, LIGHT_COLORS
 
 
 class ThemeManager:
-    """Manages dark/light theme tokens, font resolution, and ttk styling."""
+    """Manages dark/light theme tokens, CustomTkinter appearance, and ttk styling."""
 
     def __init__(self, root: tk.Tk, initial_theme: str = "dark") -> None:
         self.root = root
         self.mode = initial_theme
+        ctk.set_appearance_mode(initial_theme)
+        ctk.set_default_color_theme("blue")
         self._listeners: List[Callable[[], None]] = []
         self.sans_family = self._resolve_font(FONTS["sans"], FONTS["fallback_sans"])
         self.mono_family = self._resolve_font(FONTS["mono"], FONTS["fallback_mono"])
@@ -28,10 +31,11 @@ class ThemeManager:
 
     def font(self, size: int = 10, weight: str = "normal", mono: bool = False) -> tuple:
         family = self.mono_family if mono else self.sans_family
-        return (family, size, weight)
+        return (family, size + 2, weight)
 
     def toggle(self) -> None:
         self.mode = "light" if self.mode == "dark" else "dark"
+        ctk.set_appearance_mode(self.mode)
         self.apply_theme()
         for callback in self._listeners:
             callback()
@@ -39,6 +43,7 @@ class ThemeManager:
     def set_mode(self, mode: str) -> None:
         if mode in ("dark", "light") and mode != self.mode:
             self.mode = mode
+            ctk.set_appearance_mode(self.mode)
             self.apply_theme()
             for callback in self._listeners:
                 callback()

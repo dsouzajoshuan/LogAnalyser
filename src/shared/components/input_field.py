@@ -1,9 +1,10 @@
 import tkinter as tk
+import customtkinter as ctk
 from src.shared.theme.theme_manager import ThemeManager
 
 
 class LabeledInput(tk.Frame):
-    """Labeled single-line input field with optional password masking."""
+    """Modern rounded labeled input field."""
 
     def __init__(
         self,
@@ -15,7 +16,8 @@ class LabeledInput(tk.Frame):
         mono: bool = False,
     ) -> None:
         self.theme = theme
-        super().__init__(parent, bg=theme.colors["surface_container"])
+        c = theme.colors
+        super().__init__(parent, bg=c["surface_container"])
         self.var = tk.StringVar()
 
         self.label_widget = tk.Label(
@@ -23,25 +25,27 @@ class LabeledInput(tk.Frame):
             text=label,
             anchor="w",
             font=theme.font(9, "bold"),
-            bg=theme.colors["surface_container"],
-            fg=theme.colors["on_surface_variant"],
+            bg=c["surface_container"],
+            fg=c["on_surface_variant"],
         )
         self.label_widget.pack(fill="x", pady=(0, 4))
 
-        self.entry = tk.Entry(
+        self.entry = ctk.CTkEntry(
             self,
             textvariable=self.var,
             show=show,
-            relief="flat",
-            bd=0,
+            height=38,
+            corner_radius=8,
+            border_width=1,
+            border_color=c["outline_variant"],
+            fg_color=c["surface_container_lowest"],
+            text_color=c["on_surface"],
             font=theme.font(10, mono=mono),
-            insertbackground=theme.colors["primary"],
         )
-        self.entry.pack(fill="x", ipady=8, ipadx=8)
+        self.entry.pack(fill="x")
         if placeholder:
             self.var.set(placeholder)
 
-        self.refresh_theme()
         self.theme.subscribe(self.refresh_theme)
 
     def get(self) -> str:
@@ -57,9 +61,7 @@ class LabeledInput(tk.Frame):
         self.configure(bg=c["surface_container"])
         self.label_widget.configure(bg=c["surface_container"], fg=c["on_surface_variant"])
         self.entry.configure(
-            bg=c["surface_container_lowest"],
-            fg=c["on_surface"],
-            insertbackground=c["primary"],
-            highlightbackground=c["outline_variant"],
-            highlightthickness=1,
+            border_color=c["outline_variant"],
+            fg_color=c["surface_container_lowest"],
+            text_color=c["on_surface"],
         )

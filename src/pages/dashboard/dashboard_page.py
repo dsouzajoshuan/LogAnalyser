@@ -42,9 +42,9 @@ class DashboardPage(tk.Frame):
         for idx, (title, value, badge_txt, variant) in enumerate(stats):
             card = Card(self, self.theme, padding=16)
             card.grid(row=0, column=idx, sticky="ew", padx=(0 if idx == 0 else 12, 0), pady=(0, 16))
-            tk.Label(card, text=title, font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(anchor="w")
+            tk.Label(card, text=title, font=self.theme.font(9, "bold"), bg=c["surface_container"], fg=c["on_surface_variant"]).pack(anchor="w", padx=16, pady=(14, 0))
             row = tk.Frame(card, bg=c["surface_container"])
-            row.pack(fill="x", pady=(6, 0))
+            row.pack(fill="x", padx=16, pady=(6, 14))
             tk.Label(row, text=value, font=self.theme.font(20, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(side="left")
             Badge(row, self.theme, text=badge_txt, variant=variant).pack(side="right")
 
@@ -57,38 +57,54 @@ class DashboardPage(tk.Frame):
         charts_frame.grid_rowconfigure(0, weight=1)
 
         # 1. Errors Over Time
-        c1 = Card(charts_frame, self.theme, padding=12)
+        c1 = Card(charts_frame, self.theme, padding=14)
         c1.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
-        fig1 = Figure(figsize=(4, 2.4), dpi=90, facecolor=c["surface_container"])
+        fig1 = Figure(figsize=(4, 2.5), dpi=100, facecolor=c["surface_container"])
         ax1 = fig1.add_subplot(111, facecolor=c["surface_container_low"])
-        ax1.plot(m.time_labels, m.errors_over_time, color=c["cyan_glow"], marker="o", linewidth=2)
-        ax1.set_title("Errors Over Time", color=c["on_surface"], fontsize=10, fontweight="bold")
-        ax1.tick_params(colors=c["on_surface_variant"], labelsize=8)
-        fig1.tight_layout()
+        x_idx = np.arange(len(m.time_labels))
+        ax1.plot(x_idx, m.errors_over_time, color=c["cyan_glow"], marker="o", markersize=5, linewidth=2.2)
+        ax1.fill_between(x_idx, m.errors_over_time, color=c["cyan_glow"], alpha=0.16)
+        ax1.set_xticks(x_idx)
+        ax1.set_xticklabels(m.time_labels)
+        self._style_axes(ax1, "Errors Over Time", grid_axis="y")
+        fig1.tight_layout(pad=1.2)
         FigureCanvasTkAgg(fig1, master=c1).get_tk_widget().pack(fill="both", expand=True)
 
         # 2. Top Error Types
-        c2 = Card(charts_frame, self.theme, padding=12)
+        c2 = Card(charts_frame, self.theme, padding=14)
         c2.grid(row=0, column=1, sticky="nsew", padx=(0, 12))
-        fig2 = Figure(figsize=(4, 2.4), dpi=90, facecolor=c["surface_container"])
+        fig2 = Figure(figsize=(4, 2.5), dpi=100, facecolor=c["surface_container"])
         ax2 = fig2.add_subplot(111, facecolor=c["surface_container_low"])
         labels, counts = zip(*m.top_error_types)
-        ax2.barh(labels, counts, color=c["violet_glow"])
-        ax2.set_title("Top Error Types", color=c["on_surface"], fontsize=10, fontweight="bold")
-        ax2.tick_params(colors=c["on_surface_variant"], labelsize=8)
-        fig2.tight_layout()
+        bars = ax2.barh(labels, counts, color=c["violet_glow"], height=0.55)
+        for bar in bars:
+            w = bar.get_width()
+            ax2.text(w + 0.3, bar.get_y() + bar.get_height() / 2, f"{int(w)}", va="center", color=c["on_surface_variant"], fontsize=8)
+        self._style_axes(ax2, "Top Error Types", grid_axis="x")
+        fig2.tight_layout(pad=1.2)
         FigureCanvasTkAgg(fig2, master=c2).get_tk_widget().pack(fill="both", expand=True)
 
         # 3. Error Heatmap
-        c3 = Card(charts_frame, self.theme, padding=12)
+        c3 = Card(charts_frame, self.theme, padding=14)
         c3.grid(row=0, column=2, sticky="nsew")
-        fig3 = Figure(figsize=(4, 2.4), dpi=90, facecolor=c["surface_container"])
+        fig3 = Figure(figsize=(4, 2.5), dpi=100, facecolor=c["surface_container"])
         ax3 = fig3.add_subplot(111, facecolor=c["surface_container_low"])
-        ax3.imshow(np.array(m.heatmap_matrix), cmap="magma", aspect="auto")
-        ax3.set_title("Activity Heatmap", color=c["on_surface"], fontsize=10, fontweight="bold")
-        ax3.tick_params(colors=c["on_surface_variant"], labelsize=8)
-        fig3.tight_layout()
+        ax3.pcolormesh(np.array(m.heatmap_matrix), cmap="YlGnBu", edgecolors=c["surface_container"], linewidth=1.5)
+        self._style_axes(ax3, "Activity Heatmap", grid_axis=None)
+        fig3.tight_layout(pad=1.2)
         FigureCanvasTkAgg(fig3, master=c3).get_tk_widget().pack(fill="both", expand=True)
+
+    def _style_axes(self, ax, title: str, grid_axis: str | None) -> None:
+        c = self.theme.colors
+        ax.set_title(title, color=c["on_surface"], fontsize=10, fontweight="bold", loc="left", pad=10)
+        ax.tick_params(colors=c["on_surface_variant"], labelsize=8, length=0)
+        for spine in ("top", "right"):
+            ax.spines[spine].set_visible(False)
+        for spine in ("left", "bottom"):
+            ax.spines[spine].set_color(c["outline_variant"])
+            ax.spines[spine].set_linewidth(0.8)
+        if grid_axis:
+            ax.grid(True, axis=grid_axis, linestyle="--", alpha=0.25, color=c["outline_variant"])
 
     def _build_bottom_lists(self) -> None:
         c = self.theme.colors
@@ -100,7 +116,7 @@ class DashboardPage(tk.Frame):
 
         anom_card = Card(bottom, self.theme, padding=16)
         anom_card.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
-        tk.Label(anom_card, text="Anomalies Detected (Isolation Forest)", font=self.theme.font(11, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", pady=(0, 8))
+        tk.Label(anom_card, text="Anomalies Detected (Isolation Forest)", font=self.theme.font(11, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", padx=16, pady=(14, 8))
         for anom in m.anomalies:
             row = tk.Frame(anom_card, bg=c["surface_container"], pady=4)
             row.pack(fill="x")
@@ -110,7 +126,7 @@ class DashboardPage(tk.Frame):
 
         inc_card = Card(bottom, self.theme, padding=16)
         inc_card.grid(row=0, column=1, sticky="nsew")
-        tk.Label(inc_card, text="Recent Incidents", font=self.theme.font(11, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", pady=(0, 8))
+        tk.Label(inc_card, text="Recent Incidents", font=self.theme.font(11, "bold"), bg=c["surface_container"], fg=c["on_surface"]).pack(anchor="w", padx=16, pady=(14, 8))
         for inc in m.recent_incidents:
             row = tk.Frame(inc_card, bg=c["surface_container"], pady=4)
             row.pack(fill="x")

@@ -60,7 +60,7 @@ class LogAnalyserApp:
         self._clear_root()
         self.layout = AppLayout(self.root, self.theme, self.navigate, self._on_sign_out)
         self.layout.pack(fill="both", expand=True)
-        self.layout.top_bar.set_user_initials(user.avatar_initials)
+        self.layout.sidebar.set_user_initials(user.avatar_initials)
         self.navigate("dashboard")
 
     def _on_sign_out(self) -> None:
@@ -75,7 +75,6 @@ class LogAnalyserApp:
             return
 
         self.layout.sidebar.set_active(route)
-        self.layout.top_bar.set_title(PAGE_TITLES.get(route, "Log Analyser"))
 
         for child in self.layout.content_frame.winfo_children():
             child.destroy()
@@ -89,7 +88,7 @@ class LogAnalyserApp:
                 self.layout.content_frame,
                 self.theme,
                 self.log_service,
-                on_analysis_complete=lambda _rep: self.navigate("report_history"),
+                on_analysis_complete=lambda rep: (self.report_service.add_report(rep), self.navigate("report_history")),
             ).pack(fill="both", expand=True)
             return
 

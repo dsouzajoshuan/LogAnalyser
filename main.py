@@ -1,9 +1,9 @@
-import tkinter as tk
+import customtkinter as ctk
 from src.app.app import LogAnalyserApp
 
 
 def main() -> None:
-    root = tk.Tk()
+    root = ctk.CTk()
     LogAnalyserApp(root)
     root.mainloop()
 

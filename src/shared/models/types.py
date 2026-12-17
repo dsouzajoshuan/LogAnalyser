@@ -92,5 +92,5 @@ class UserPreferences:
     default_skill_level: str = "Developer"
     auto_redact_secrets: bool = True
     ollama_model: str = "llama3.2"
-    monthly_activity: List[int] = field(default_factory=lambda: [12, 19, 15, 28, 34, 22])
+    monthly_activity: List[int] = field(default_factory=lambda: [0, 0, 0, 0, 0, 0])
     monthly_labels: List[str] = field(default_factory=lambda: ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
