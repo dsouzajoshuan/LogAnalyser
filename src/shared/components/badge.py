@@ -18,8 +18,11 @@ class Badge(tk.Label):
         c = self.theme.colors
         mapping = {
             "critical": (c["error_container"], c["on_error_container"]),
+            "high": (c["error_container"], c["on_error_container"]),
             "warning": (c["warning_container"], c["on_warning_container"]),
+            "medium": (c["warning_container"], c["on_warning_container"]),
             "healthy": (c["success_container"], c["on_success_container"]),
+            "low": (c["surface_container_highest"], c["on_surface_variant"]),
             "primary": (c["primary_container"], c["on_primary_container"]),
             "secondary": (c["secondary_container"], c["on_secondary_container"]),
             "neutral": (c["surface_container_highest"], c["on_surface_variant"]),

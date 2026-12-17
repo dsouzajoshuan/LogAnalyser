@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 
 @dataclass
@@ -51,6 +51,8 @@ class IncidentReport:
     cited_lines_layer3: List[str] = field(default_factory=list)
     fix_steps: List[FixStep] = field(default_factory=list)
     feedback: Optional[str] = None  # "Yes", "No", "Partly", None
+    rule_counts: Dict[str, int] = field(default_factory=dict)
+    timeline_counts: List[int] = field(default_factory=list)
 
 
 @dataclass

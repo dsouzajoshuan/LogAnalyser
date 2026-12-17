@@ -38,22 +38,36 @@ class ReportService:
                 recent_incidents=[],
             )
 
-        critical = sum(1 for r in self._reports if r.severity == "Critical")
+        critical = sum(1 for r in self._reports if r.severity in ("Critical", "High"))
         avg_health = int(sum(r.health_score for r in self._reports) / total)
         yes_count = sum(1 for r in self._reports if r.feedback == "Yes")
         rated_count = sum(1 for r in self._reports if r.feedback is not None)
         fix_rate = int((yes_count / rated_count) * 100) if rated_count else 0
 
+        timeline = [0] * 7
+        rule_totals: dict[str, int] = {}
+        sev_rows = {"Low": [0] * 6, "Medium": [0] * 6, "High": [0] * 6, "Critical": [0] * 6}
+        for idx, rep in enumerate(self._reports):
+            if rep.timeline_counts and len(rep.timeline_counts) == 7:
+                timeline = [a + b for a, b in zip(timeline, rep.timeline_counts)]
+            for rule_name, cnt in rep.rule_counts.items():
+                rule_totals[rule_name] = rule_totals.get(rule_name, 0) + cnt
+            if rep.severity in sev_rows:
+                sev_rows[rep.severity][idx % 6] += 1
+
+        top_errors = sorted(rule_totals.items(), key=lambda x: x[1], reverse=True)[:5] or [("Healthy", 0)]
+        heatmap = [sev_rows["Low"], sev_rows["Medium"], sev_rows["High"], sev_rows["Critical"]]
+
         return DashboardMetrics(
             health_score=avg_health,
             total_logs_analyzed=total,
             critical_errors=critical,
-            anomalies_detected=critical,
+            anomalies_detected=sum(rule_totals.values()),
             fix_success_rate=fix_rate,
-            errors_over_time=[0, 0, 0, 0, 0, 0, critical],
-            time_labels=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-            top_error_types=[(r.app_name, 1) for r in self._reports[:4]],
-            heatmap_matrix=[[critical, 0, 0, 0, 0, 0]],
+            errors_over_time=timeline,
+            time_labels=["T1", "T2", "T3", "T4", "T5", "T6", "T7"],
+            top_error_types=top_errors,
+            heatmap_matrix=heatmap,
             anomalies=[],
             recent_incidents=list(self._reports[:5]),
         )

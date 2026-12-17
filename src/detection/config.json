@@ -1,0 +1,35 @@
+{
+  "brute_force": {
+    "threshold": 5,
+    "window_sec": 60,
+    "severity": "High"
+  },
+  "user_enumeration": {
+    "threshold": 3,
+    "window_sec": 60,
+    "severity": "Medium"
+  },
+  "successful_break_in": {
+    "failures_threshold": 5,
+    "window_sec": 600,
+    "severity": "Critical"
+  },
+  "root_login": {
+    "severity": "High"
+  },
+  "distributed_attack": {
+    "ip_threshold": 10,
+    "window_sec": 300,
+    "severity": "High"
+  },
+  "new_source": {
+    "severity": "Low"
+  },
+  "alert_group_window_sec": 300,
+  "idle_ip_ttl_sec": 900,
+  "max_evidence_lines": 5,
+  "supabase_batch_size": 50,
+  "supabase_flush_interval_sec": 1.0,
+  "use_ollama_risk_classifier": false,
+  "ollama_model": "llama3.2"
+}

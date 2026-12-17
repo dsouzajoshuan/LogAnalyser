@@ -77,9 +77,11 @@ class DashboardPage(tk.Frame):
         ax2 = fig2.add_subplot(111, facecolor=c["surface_container_low"])
         labels, counts = zip(*m.top_error_types)
         bars = ax2.barh(labels, counts, color=c["violet_glow"], height=0.55)
+        max_count = max(counts) if counts else 1
+        ax2.set_xlim(0, max(1, max_count) * 1.25)
         for bar in bars:
             w = bar.get_width()
-            ax2.text(w + 0.3, bar.get_y() + bar.get_height() / 2, f"{int(w)}", va="center", color=c["on_surface_variant"], fontsize=8)
+            ax2.text(w + max(0.05, max_count * 0.03), bar.get_y() + bar.get_height() / 2, f"{int(w)}", va="center", color=c["on_surface_variant"], fontsize=8)
         self._style_axes(ax2, "Top Error Types", grid_axis="x")
         fig2.tight_layout(pad=1.2)
         FigureCanvasTkAgg(fig2, master=c2).get_tk_widget().pack(fill="both", expand=True)
@@ -89,8 +91,12 @@ class DashboardPage(tk.Frame):
         c3.grid(row=0, column=2, sticky="nsew")
         fig3 = Figure(figsize=(4, 2.5), dpi=100, facecolor=c["surface_container"])
         ax3 = fig3.add_subplot(111, facecolor=c["surface_container_low"])
-        ax3.pcolormesh(np.array(m.heatmap_matrix), cmap="YlGnBu", edgecolors=c["surface_container"], linewidth=1.5)
-        self._style_axes(ax3, "Activity Heatmap", grid_axis=None)
+        mat = np.array(m.heatmap_matrix)
+        ax3.pcolormesh(mat, cmap="YlGnBu", edgecolors=c["surface_container"], linewidth=1.5, vmin=0, vmax=max(1, int(mat.max())))
+        if mat.shape[0] == 4:
+            ax3.set_yticks([0.5, 1.5, 2.5, 3.5])
+            ax3.set_yticklabels(["Low", "Med", "High", "Crit"])
+        self._style_axes(ax3, "Severity Heatmap", grid_axis=None)
         fig3.tight_layout(pad=1.2)
         FigureCanvasTkAgg(fig3, master=c3).get_tk_widget().pack(fill="both", expand=True)
 
